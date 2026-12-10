@@ -1,0 +1,33 @@
+name: Dummy CLA
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  checks: write
+
+jobs:
+  publish-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Publish dummy CLA buttons
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          jq -n --arg head "$HEAD_SHA" '{
+            name: "Dummy CLA",
+            head_sha: $head,
+            status: "completed",
+            conclusion: "action_required",
+            output: {
+              title: "Nonbinding CLA test",
+              summary: "Accept and Decline are test choices only. They do not form an agreement, grant rights, or impose obligations."
+            },
+            actions: [
+              {label: "Accept", description: "Record a nonbinding accept test choice", identifier: "accept"},
+              {label: "Decline", description: "Record a nonbinding decline test choice", identifier: "decline"}
+            ]
+          }' | gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '{id,html_url,head_sha,status,conclusion}'
