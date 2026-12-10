@@ -1,10 +1,15 @@
 name: Dummy CLA
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open sandbox pull request number
+        required: true
+        type: number
 
 permissions:
+  pull-requests: read
   checks: write
 
 jobs:
@@ -13,11 +18,17 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Publish dummy CLA buttons
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ inputs.pull_request }}
         run: |
-          jq -n --arg head "$HEAD_SHA" '{
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]]
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -er --arg repo "$GITHUB_REPOSITORY" --argjson pr "$PR_NUMBER" '
+              select(.number == $pr and .state == "open" and .base.repo.full_name == $repo) |
+              .head.sha | select(test("^[0-9a-f]{40}$"))')
+          jq -n --arg head "$head_sha" '{
             name: "Dummy CLA",
             head_sha: $head,
             status: "completed",
