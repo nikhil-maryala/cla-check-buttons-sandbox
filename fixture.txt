@@ -1,1 +1,1 @@
-Initial synthetic contribution fixture.
+Synthetic owner control for the dummy CLA check.
